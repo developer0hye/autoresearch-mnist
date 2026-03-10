@@ -66,4 +66,4 @@ When the user says "go", execute the full program.md workflow (setup → baselin
 
 ## Files in .gitignore
 
-`CLAUDE.md`, `AGENTS.md`, `results.tsv`, `results/`, `queue/`, `dev/`, `.venv`, `worktrees/` are all gitignored. Do not commit these.
+`results.tsv`, `results/`, `queue/`, `dev/`, `.venv`, `worktrees/` are all gitignored. Do not commit these.
