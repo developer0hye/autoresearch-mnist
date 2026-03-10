@@ -40,10 +40,10 @@ If the above commands all work ok, your setup is working and you can go into aut
 claude --dangerously-skip-permissions
 ```
 
-Then prompt:
+Then just say:
 
 ```
-Hi have a look at program.md and let's kick off a new experiment! let's do the setup first.
+go
 ```
 
 The agent will create a branch, run the baseline, and enter an infinite experiment loop. You can leave it running overnight (~12 experiments/hour, ~100 while you sleep).
