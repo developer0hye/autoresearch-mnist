@@ -51,9 +51,13 @@ class Net(nn.Module):
 
 t_start = time.time()
 torch.manual_seed(42)
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-if device.type == "cuda":
+if torch.cuda.is_available():
+    device = torch.device("cuda")
     torch.cuda.manual_seed(42)
+elif torch.backends.mps.is_available():
+    device = torch.device("mps")
+else:
+    device = torch.device("cpu")
 print(f"Device: {device}")
 
 model = Net().to(device)
@@ -102,6 +106,8 @@ while True:
 
     if device.type == "cuda":
         torch.cuda.synchronize()
+    elif device.type == "mps":
+        torch.mps.synchronize()
     t1 = time.time()
     dt = t1 - t0
 
@@ -149,7 +155,12 @@ val_accuracy = evaluate_accuracy(model, device)
 
 # Final summary
 t_end = time.time()
-peak_vram_mb = torch.cuda.max_memory_allocated() / 1024 / 1024 if device.type == "cuda" else 0
+if device.type == "cuda":
+    peak_vram_mb = torch.cuda.max_memory_allocated() / 1024 / 1024
+elif device.type == "mps":
+    peak_vram_mb = torch.mps.driver_allocated_memory() / 1024 / 1024
+else:
+    peak_vram_mb = 0
 
 print("---")
 print(f"val_accuracy:     {val_accuracy:.6f}")
