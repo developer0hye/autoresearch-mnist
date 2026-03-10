@@ -106,6 +106,16 @@ while True:
     ow = torch.randint(0, 2*pad+1, (1,)).item()
     images = images[:, :, oh:oh+28, ow:ow+28]
 
+    # Cutout augmentation: mask a random 7x7 patch
+    cutout_size = 7
+    cx = torch.randint(0, 28, (1,)).item()
+    cy = torch.randint(0, 28, (1,)).item()
+    x1 = max(0, cx - cutout_size // 2)
+    y1 = max(0, cy - cutout_size // 2)
+    x2 = min(28, cx + cutout_size // 2 + 1)
+    y2 = min(28, cy + cutout_size // 2 + 1)
+    images[:, :, y1:y2, x1:x2] = 0
+
     optimizer.zero_grad()
     outputs = model(images)
     loss = F.cross_entropy(outputs, labels, label_smoothing=0.1)
