@@ -35,14 +35,17 @@ class Net(nn.Module):
         self.bn1 = nn.BatchNorm2d(32)
         self.conv2 = nn.Conv2d(32, 64, 3, padding=1)
         self.bn2 = nn.BatchNorm2d(64)
+        self.conv3 = nn.Conv2d(64, 128, 3, padding=1)
+        self.bn3 = nn.BatchNorm2d(128)
         self.pool = nn.MaxPool2d(2, 2)
         self.dropout = nn.Dropout(0.25)
-        self.fc1 = nn.Linear(64 * 7 * 7, 128)
-        self.fc2 = nn.Linear(128, NUM_CLASSES)
+        self.fc1 = nn.Linear(128 * 3 * 3, 256)
+        self.fc2 = nn.Linear(256, NUM_CLASSES)
 
     def forward(self, x):
-        x = self.pool(F.relu(self.bn1(self.conv1(x))))
-        x = self.pool(F.relu(self.bn2(self.conv2(x))))
+        x = self.pool(F.relu(self.bn1(self.conv1(x))))   # 28->14
+        x = self.pool(F.relu(self.bn2(self.conv2(x))))   # 14->7
+        x = self.pool(F.relu(self.bn3(self.conv3(x))))   # 7->3
         x = x.view(x.size(0), -1)
         x = self.dropout(x)
         x = F.relu(self.fc1(x))
@@ -96,6 +99,13 @@ while True:
     t0 = time.time()
 
     images, labels = images.to(device), labels.to(device)
+    # Random shift augmentation: pad and crop
+    pad = 2
+    images = F.pad(images, [pad]*4, mode='reflect')
+    oh = torch.randint(0, 2*pad+1, (1,)).item()
+    ow = torch.randint(0, 2*pad+1, (1,)).item()
+    images = images[:, :, oh:oh+28, ow:ow+28]
+
     optimizer.zero_grad()
     outputs = model(images)
     loss = F.cross_entropy(outputs, labels)
