@@ -36,13 +36,17 @@ If the above commands all work ok, your setup is working and you can go into aut
 
 ## Running the agent
 
-Simply spin up your Claude/Codex or whatever you want in this repo (and disable all permissions), then you can prompt something like:
+```bash
+claude --dangerously-skip-permissions
+```
+
+Then prompt:
 
 ```
 Hi have a look at program.md and let's kick off a new experiment! let's do the setup first.
 ```
 
-The `program.md` file is essentially a super lightweight "skill".
+The agent will create a branch, run the baseline, and enter an infinite experiment loop. You can leave it running overnight (~12 experiments/hour, ~100 while you sleep).
 
 ## Project structure
 
