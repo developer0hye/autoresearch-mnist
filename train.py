@@ -6,6 +6,7 @@ Usage: uv run train.py
 import os
 import gc
 import time
+import random
 
 import torch
 import torch.nn as nn
@@ -19,10 +20,33 @@ from prepare import TIME_BUDGET, NUM_CLASSES, make_dataloader, evaluate_accuracy
 
 BATCH_SIZE = 128         # training batch size
 LR = 1e-3                # learning rate
-WEIGHT_DECAY = 0.0       # weight decay
+WEIGHT_DECAY = 1e-4      # weight decay
 WARMUP_RATIO = 0.05      # fraction of time budget for LR warmup
 WARMDOWN_RATIO = 0.3     # fraction of time budget for LR warmdown
 FINAL_LR_FRAC = 0.0      # final LR as fraction of initial
+CUTOUT_SIZE = 7          # cutout augmentation patch size
+
+# ---------------------------------------------------------------------------
+# Data augmentation (applied on GPU tensors)
+# ---------------------------------------------------------------------------
+
+def augment_batch(images):
+    """Apply random shifts and cutout to a batch of images on GPU."""
+    B, C, H, W = images.shape
+    # Random shift by up to 2 pixels
+    shift_h = random.randint(-2, 2)
+    shift_w = random.randint(-2, 2)
+    images = torch.roll(images, shifts=(shift_h, shift_w), dims=(2, 3))
+    # Cutout: zero out a random square patch
+    if CUTOUT_SIZE > 0:
+        cy = random.randint(0, H - 1)
+        cx = random.randint(0, W - 1)
+        y1 = max(0, cy - CUTOUT_SIZE // 2)
+        y2 = min(H, cy + CUTOUT_SIZE // 2 + 1)
+        x1 = max(0, cx - CUTOUT_SIZE // 2)
+        x2 = min(W, cx + CUTOUT_SIZE // 2 + 1)
+        images[:, :, y1:y2, x1:x2] = 0
+    return images
 
 # ---------------------------------------------------------------------------
 # Model
@@ -31,18 +55,36 @@ FINAL_LR_FRAC = 0.0      # final LR as fraction of initial
 class Net(nn.Module):
     def __init__(self):
         super().__init__()
-        self.conv1 = nn.Conv2d(1, 32, 3, padding=1)
-        self.conv2 = nn.Conv2d(32, 64, 3, padding=1)
-        self.pool = nn.MaxPool2d(2, 2)
-        self.fc1 = nn.Linear(64 * 7 * 7, 128)
-        self.fc2 = nn.Linear(128, NUM_CLASSES)
+        self.features = nn.Sequential(
+            nn.Conv2d(1, 32, 3, padding=1),
+            nn.BatchNorm2d(32),
+            nn.ReLU(),
+            nn.Conv2d(32, 32, 3, padding=1),
+            nn.BatchNorm2d(32),
+            nn.ReLU(),
+            nn.MaxPool2d(2, 2),
+            nn.Dropout2d(0.1),
+
+            nn.Conv2d(32, 64, 3, padding=1),
+            nn.BatchNorm2d(64),
+            nn.ReLU(),
+            nn.Conv2d(64, 64, 3, padding=1),
+            nn.BatchNorm2d(64),
+            nn.ReLU(),
+            nn.MaxPool2d(2, 2),
+            nn.Dropout2d(0.1),
+        )
+        self.classifier = nn.Sequential(
+            nn.Linear(64 * 7 * 7, 256),
+            nn.ReLU(),
+            nn.Dropout(0.25),
+            nn.Linear(256, NUM_CLASSES),
+        )
 
     def forward(self, x):
-        x = self.pool(F.relu(self.conv1(x)))
-        x = self.pool(F.relu(self.conv2(x)))
+        x = self.features(x)
         x = x.view(x.size(0), -1)
-        x = F.relu(self.fc1(x))
-        x = self.fc2(x)
+        x = self.classifier(x)
         return x
 
 # ---------------------------------------------------------------------------
@@ -92,6 +134,7 @@ while True:
     t0 = time.time()
 
     images, labels = images.to(device), labels.to(device)
+    images = augment_batch(images)
     optimizer.zero_grad()
     outputs = model(images)
     loss = F.cross_entropy(outputs, labels)
