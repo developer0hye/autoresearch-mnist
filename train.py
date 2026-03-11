@@ -73,9 +73,14 @@ class Net(nn.Module):
             nn.ReLU(),
             nn.MaxPool2d(2, 2),
             nn.Dropout2d(0.1),
+
+            nn.Conv2d(64, 128, 3, padding=1),
+            nn.BatchNorm2d(128),
+            nn.ReLU(),
+            nn.AdaptiveAvgPool2d(1),
         )
         self.classifier = nn.Sequential(
-            nn.Linear(64 * 7 * 7, 256),
+            nn.Linear(128, 256),
             nn.ReLU(),
             nn.Dropout(0.25),
             nn.Linear(256, NUM_CLASSES),
