@@ -187,8 +187,28 @@ print()  # newline after \r training log
 # Final evaluation
 # ---------------------------------------------------------------------------
 
+class TTAWrapper(nn.Module):
+    """Test-time augmentation: average predictions over shifted copies."""
+    def __init__(self, model, shifts=(-1, 0, 1)):
+        super().__init__()
+        self.model = model
+        self.shifts = shifts
+
+    def forward(self, x):
+        logits_sum = self.model(x)
+        count = 1
+        for sh in self.shifts:
+            for sw in self.shifts:
+                if sh == 0 and sw == 0:
+                    continue
+                shifted = torch.roll(x, shifts=(sh, sw), dims=(2, 3))
+                logits_sum = logits_sum + self.model(shifted)
+                count += 1
+        return logits_sum / count
+
 model.eval()
-val_accuracy = evaluate_accuracy(model, device)
+tta_model = TTAWrapper(model)
+val_accuracy = evaluate_accuracy(tta_model, device)
 
 # Final summary
 t_end = time.time()
