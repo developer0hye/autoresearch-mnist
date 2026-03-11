@@ -55,7 +55,7 @@ def augment_batch(images):
 class Net(nn.Module):
     def __init__(self):
         super().__init__()
-        self.features = nn.Sequential(
+        self.conv_blocks = nn.Sequential(
             nn.Conv2d(1, 32, 3, padding=1),
             nn.BatchNorm2d(32),
             nn.ReLU(),
@@ -77,18 +77,21 @@ class Net(nn.Module):
             nn.Conv2d(64, 128, 3, padding=1),
             nn.BatchNorm2d(128),
             nn.ReLU(),
-            nn.AdaptiveAvgPool2d(1),
         )
+        self.avg_pool = nn.AdaptiveAvgPool2d(1)
+        self.max_pool = nn.AdaptiveMaxPool2d(1)
         self.classifier = nn.Sequential(
-            nn.Linear(128, 256),
+            nn.Linear(256, 256),  # 128 avg + 128 max = 256
             nn.ReLU(),
             nn.Dropout(0.25),
             nn.Linear(256, NUM_CLASSES),
         )
 
     def forward(self, x):
-        x = self.features(x)
-        x = x.view(x.size(0), -1)
+        x = self.conv_blocks(x)
+        avg_feat = self.avg_pool(x).view(x.size(0), -1)
+        max_feat = self.max_pool(x).view(x.size(0), -1)
+        x = torch.cat([avg_feat, max_feat], dim=1)
         x = self.classifier(x)
         return x
 
