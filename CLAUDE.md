@@ -27,6 +27,34 @@ grep "^val_accuracy:\|^peak_vram_mb:" run.log
 
 There are no tests or linting configured for this project.
 
+## Docker (GPU environment)
+
+If Docker is available, experiments can be run inside a container. Requires an NVIDIA GPU with `nvidia-container-toolkit` installed on the host.
+
+```bash
+# Build image (includes MNIST dataset download)
+docker build -t autoresearch-mnist .
+
+# Run training with GPU
+docker run --rm --gpus all autoresearch-mnist
+
+# Capture logs
+docker run --rm --gpus all autoresearch-mnist uv run train.py > run.log 2>&1
+
+# Interactive shell (for debugging)
+docker run --rm --gpus all -it autoresearch-mnist bash
+
+# Mount local train.py into container (agent workflow)
+docker run --rm --gpus all -v $(pwd)/train.py:/workspace/train.py autoresearch-mnist
+```
+
+Agent workflow with Docker:
+1. Edit `train.py` locally.
+2. Volume-mount (`-v`) the modified `train.py` into the container and run.
+3. Evaluate results and decide keep/discard.
+
+This avoids rebuilding the image on each iteration — only local file changes are needed for repeated experiments.
+
 ## Architecture
 
 Only three files matter:
