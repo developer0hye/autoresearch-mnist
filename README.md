@@ -8,6 +8,8 @@ MNIST edition: autonomous neural network research on the classic handwritten dig
 
 The idea: give an AI agent a small but real training setup and let it experiment autonomously overnight. It modifies the code, trains for 5 minutes, checks if the result improved, keeps or discards, and repeats. You wake up in the morning to a log of experiments and (hopefully) a better model.
 
+> **Note:** The current `train.py` already reflects the results of an autoresearch run (batch normalization, deeper architecture, cutout augmentation, etc.). To see the original baseline code before any agent modifications, check out commit [`50e532d`](../../commit/50e532d).
+
 ## How it works
 
 The repo has three files that matter:
