@@ -2,7 +2,11 @@
 
 MNIST edition: autonomous neural network research on the classic handwritten digit recognition task.
 
-The idea: give an AI agent a small but real training setup and let it experiment autonomously overnight. It modifies the code, trains for 5 minutes, checks if the result improved, keeps or discards, and repeats. You wake up in the morning to a log of experiments and (hopefully) a better model. Based on [karpathy/autoresearch](https://github.com/karpathy/autoresearch).
+![progress](progress.png)
+
+*10 experiments, 5 kept improvements, baseline 99.25% → 99.71% val_accuracy. The agent added batch normalization, deepened the architecture, tuned the learning rate schedule, and discovered cutout augmentation — all on its own while I was grabbing coffee. Based on [karpathy/autoresearch](https://github.com/karpathy/autoresearch).*
+
+The idea: give an AI agent a small but real training setup and let it experiment autonomously overnight. It modifies the code, trains for 5 minutes, checks if the result improved, keeps or discards, and repeats. You wake up in the morning to a log of experiments and (hopefully) a better model.
 
 ## How it works
 
